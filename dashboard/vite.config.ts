@@ -7,7 +7,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://localhost:4001',
+        target: `http://localhost:${process.env.GATELET_ADMIN_PORT || 4001}`,
         configure: (proxy) => {
           proxy.on('error', (_err, _req, res) => {
             if (!res.headersSent) {
