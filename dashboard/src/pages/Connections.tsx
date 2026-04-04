@@ -5,12 +5,16 @@ import { OAuthInfo } from '../components/OAuthSettings';
 import { SystemHealth } from '../components/SystemHealth';
 import { UpdateBanner } from '../components/UpdateBanner';
 import { LocalMcpForm } from '../components/LocalMcpForm';
+import { PresetCard } from '../components/PresetCard';
 import { Sparkles, Plus, Info, X, AlertTriangle, Terminal } from 'lucide-react';
 import { GmailLogo, GoogleCalendarLogo, OutlookCalendarLogo } from '../components/ProviderLogos';
+import { getAvailablePresets, presetToProviderId } from '../lib/mcp-presets';
+import { isMacOS } from '../lib/platform';
 import type { Status } from '../types';
 
-function EmptyState({ oauthProviders }: { oauthProviders: Status['oauthProviders'] }) {
+function EmptyState({ oauthProviders, onRefresh }: { oauthProviders: Status['oauthProviders']; onRefresh: () => void }) {
   const [showInfo, setShowInfo] = useState(false);
+  const presets = getAvailablePresets();
 
   return (
     <div className="animate-in relative flex flex-col items-center justify-center rounded-[32px] border-2 border-dashed border-zinc-200 bg-white py-20 px-6 text-center dark:border-zinc-800 dark:bg-white/[0.02] overflow-hidden">
@@ -58,6 +62,75 @@ function EmptyState({ oauthProviders }: { oauthProviders: Status['oauthProviders
           <OAuthButton key={p.id} provider={p} />
         ))}
       </div>
+
+      {presets.length > 0 && (
+        <div className="relative z-10 mt-10 w-full max-w-lg">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="h-px flex-1 bg-zinc-200 dark:bg-white/10" />
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.15em] text-zinc-400 dark:text-zinc-500">
+              <Terminal className="h-3.5 w-3.5 text-violet-500" />
+              Local MCP Servers
+            </div>
+            <div className="h-px flex-1 bg-zinc-200 dark:bg-white/10" />
+          </div>
+
+          {isMacOS() && (
+            <p className="mb-4 text-sm text-violet-600 dark:text-violet-400">
+              On a Mac? Connect Apple Mail and Calendar instantly — no API keys needed.
+            </p>
+          )}
+
+          <div className="space-y-3 text-left">
+            {presets.map(p => (
+              <PresetCard key={p.id} preset={p} onConnected={onRefresh} />
+            ))}
+          </div>
+
+          <div className="mt-4">
+            <LocalMcpForm onCreated={onRefresh} />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function LocalMcpSection({ connections, onRefresh }: { connections: Status['connections']; onRefresh: () => void }) {
+  const connectedProviderIds = new Set(connections.map(c => c.provider_id));
+  const presets = getAvailablePresets().filter(p => !connectedProviderIds.has(presetToProviderId(p.name)));
+
+  if (presets.length === 0) {
+    return (
+      <div className="animate-fade rounded-3xl glass p-8">
+        <div className="flex items-center gap-3 mb-4">
+          <Terminal className="h-4 w-4 text-violet-500" />
+          <h4 className="text-xs font-bold uppercase tracking-[0.15em] text-zinc-500 dark:text-zinc-500">
+            Local MCP Servers
+          </h4>
+        </div>
+        <LocalMcpForm onCreated={onRefresh} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="animate-fade rounded-3xl glass p-8">
+      <div className="flex items-center gap-3 mb-4">
+        <Terminal className="h-5 w-5 text-violet-500" />
+        <h3 className="text-sm font-bold uppercase tracking-[0.2em] text-zinc-500 dark:text-zinc-500">
+          Local MCP Servers
+        </h3>
+      </div>
+
+      <div className="space-y-3">
+        {presets.map(p => (
+          <PresetCard key={p.id} preset={p} onConnected={onRefresh} />
+        ))}
+      </div>
+
+      <div className="mt-4">
+        <LocalMcpForm onCreated={onRefresh} />
+      </div>
     </div>
   );
 }
@@ -76,7 +149,7 @@ export function Connections({ status, onRefresh }: Props) {
       <SystemHealth />
 
       {status.connections.length === 0 ? (
-        <EmptyState oauthProviders={status.oauthProviders} />
+        <EmptyState oauthProviders={status.oauthProviders} onRefresh={onRefresh} />
       ) : (
         <div className="space-y-8">
           {status.connections.some(c => c.needsReauth) && (
@@ -141,18 +214,10 @@ export function Connections({ status, onRefresh }: Props) {
                   <OAuthButton key={p.id} provider={p} />
                 ))}
               </div>
-
-              <div className="mt-6 border-t border-zinc-200 pt-6 dark:border-white/5">
-                <div className="flex items-center gap-3 mb-4">
-                  <Terminal className="h-4 w-4 text-violet-500" />
-                  <h4 className="text-xs font-bold uppercase tracking-[0.15em] text-zinc-500 dark:text-zinc-500">
-                    Local MCP Servers
-                  </h4>
-                </div>
-                <LocalMcpForm onCreated={onRefresh} />
-              </div>
             </div>
           )}
+
+          <LocalMcpSection connections={status.connections} onRefresh={onRefresh} />
         </div>
       )}
     </div>

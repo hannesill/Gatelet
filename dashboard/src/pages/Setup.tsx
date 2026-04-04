@@ -8,6 +8,9 @@ import { ThemeToggle } from '../components/ThemeToggle';
 import { detectPreset } from '../lib/preset-detection';
 import { Logo } from '../components/Logo';
 import { GmailLogo, GoogleCalendarLogo, MicrosoftLogo } from '../components/ProviderLogos';
+import { PresetCard } from '../components/PresetCard';
+import { getAvailablePresets, presetToProviderId } from '../lib/mcp-presets';
+import { isMacOS } from '../lib/platform';
 import { useToast } from '../hooks/useToast';
 import { api } from '../api';
 import { cn } from '../utils';
@@ -21,6 +24,7 @@ import {
   Copy,
   Fingerprint,
   MessageSquare,
+  Terminal,
 } from 'lucide-react';
 
 import type { OAuthProvider, ConnectionWithMeta } from '../types';
@@ -31,6 +35,32 @@ const SETUP_PROVIDER_ICONS: Record<string, any> = {
   outlook_calendar: MicrosoftLogo,
   outlook_mail: MicrosoftLogo,
 };
+
+function getProviderIcon(providerId: string) {
+  if (SETUP_PROVIDER_ICONS[providerId]) return SETUP_PROVIDER_ICONS[providerId];
+  if (providerId.startsWith('local_mcp_')) return Terminal;
+  return Link2;
+}
+
+function SetupPresets({ connections, onRefresh, disabled }: { connections: ConnectionWithMeta[]; onRefresh: () => void; disabled?: boolean }) {
+  const connectedProviderIds = new Set(connections.map(c => c.provider_id));
+  const presets = getAvailablePresets().filter(p => !connectedProviderIds.has(presetToProviderId(p.name)));
+
+  if (presets.length === 0) return null;
+
+  return (
+    <div className="space-y-3">
+      {isMacOS() && (
+        <p className="text-sm text-violet-600 dark:text-violet-400">
+          On a Mac? Connect Apple Mail and Calendar instantly — no API keys needed.
+        </p>
+      )}
+      {presets.map(p => (
+        <PresetCard key={p.id} preset={p} onConnected={onRefresh} disabled={disabled} />
+      ))}
+    </div>
+  );
+}
 
 interface ConnectionPresetState {
   presets: string[];
@@ -270,7 +300,7 @@ export function Setup({ oauthProviders, connections, runtime, onComplete, onRefr
               {connections.length > 0 && (
                 <div className="space-y-3">
                   {connections.map((conn) => {
-                    const Icon = SETUP_PROVIDER_ICONS[conn.provider_id] ?? Link2;
+                    const Icon = getProviderIcon(conn.provider_id);
                     const presetState = connectionPresets[conn.id];
                     return (
                       <div key={conn.id} className="rounded-xl bg-zinc-50 p-4 ring-1 ring-zinc-200 dark:bg-white/5 dark:ring-white/10">
@@ -296,6 +326,8 @@ export function Setup({ oauthProviders, connections, runtime, onComplete, onRefr
                   })}
                 </div>
               )}
+
+              <SetupPresets connections={connections} onRefresh={onRefresh} disabled={!setupReady} />
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {oauthProviders.map(p => (
