@@ -7,7 +7,7 @@ import { DynamicBackground } from '../components/DynamicBackground';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { detectPreset } from '../lib/preset-detection';
 import { Logo } from '../components/Logo';
-import { GmailLogo, GoogleCalendarLogo, MicrosoftLogo } from '../components/ProviderLogos';
+import { GmailLogo, GoogleCalendarLogo, MicrosoftLogo, AppleLogo } from '../components/ProviderLogos';
 import { PresetCard } from '../components/PresetCard';
 import { getAvailablePresets, presetToProviderId } from '../lib/mcp-presets';
 import { isMacOS } from '../lib/platform';
@@ -42,6 +42,26 @@ function getProviderIcon(providerId: string) {
   return Link2;
 }
 
+function MacOSCallout() {
+  if (!isMacOS()) return null;
+
+  return (
+    <div className="rounded-2xl bg-violet-50 p-5 ring-1 ring-violet-200 dark:bg-violet-950/20 dark:ring-violet-500/30">
+      <div className="flex items-start gap-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-500 shadow-lg shadow-violet-500/20">
+          <AppleLogo className="h-5 w-5 text-white" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <h4 className="text-sm font-bold text-violet-900 dark:text-violet-200">You're on macOS</h4>
+          <p className="mt-1 text-xs text-violet-700/80 dark:text-violet-400/80">
+            Connect Apple Mail and Calendar with one click. No API credentials needed.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function SetupPresets({ connections, onRefresh, disabled }: { connections: ConnectionWithMeta[]; onRefresh: () => void; disabled?: boolean }) {
   const connectedProviderIds = new Set(connections.map(c => c.provider_id));
   const presets = getAvailablePresets().filter(p => !connectedProviderIds.has(presetToProviderId(p.name)));
@@ -50,11 +70,6 @@ function SetupPresets({ connections, onRefresh, disabled }: { connections: Conne
 
   return (
     <div className="space-y-3">
-      {isMacOS() && (
-        <p className="text-sm text-violet-600 dark:text-violet-400">
-          On a Mac? Connect Apple Mail and Calendar instantly — no API keys needed.
-        </p>
-      )}
       {presets.map(p => (
         <PresetCard key={p.id} preset={p} onConnected={onRefresh} disabled={disabled} />
       ))}
@@ -295,6 +310,8 @@ export function Setup({ oauthProviders, connections, runtime, onComplete, onRefr
                 <h2 className="text-xl font-bold text-zinc-900 dark:text-white">Connect Services</h2>
                 <p className="mt-1 text-sm text-zinc-500">Grant your agent access to your accounts.</p>
               </div>
+
+              <MacOSCallout />
 
               {/* Connected services with preset selectors */}
               {connections.length > 0 && (
