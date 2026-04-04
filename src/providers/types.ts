@@ -44,4 +44,6 @@ export interface Provider {
     credentials: Record<string, unknown>,
     oauthClientInfo: { clientId: string; clientSecret?: string },
   ): Promise<Record<string, unknown>>;
+
+  discoverTools?(): Promise<{ tools: ToolDefinition[]; discovered: unknown[] }>;
 }

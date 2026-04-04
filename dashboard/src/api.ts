@@ -140,4 +140,13 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ completed: true }),
     }),
+
+  createLocalMcpConnection: (name: string, command: string, args?: string[], env?: Record<string, string>) =>
+    request<{ connection: Record<string, unknown>; tools: string[]; toolCount: number }>('/api/connections/local-mcp', {
+      method: 'POST',
+      body: JSON.stringify({ name, command, args, env }),
+    }),
+
+  rediscoverTools: (id: string) =>
+    request<{ tools: string[]; toolCount: number }>(`/api/connections/${id}/rediscover`, { method: 'POST' }),
 };

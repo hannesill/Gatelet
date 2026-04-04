@@ -17,6 +17,8 @@ import { closeDb } from './db/database.js';
 import path from 'node:path';
 import { VERSION } from './version.js';
 import { startUpdateChecker, stopUpdateChecker } from './update-checker.js';
+import { loadCachedLocalMcpProviders } from './providers/local-mcp/startup.js';
+import { shutdownProcessManager } from './providers/local-mcp/lifecycle.js';
 
 function initMasterKey(adminToken: string): void {
   fs.mkdirSync(config.DATA_DIR, { recursive: true });
@@ -92,6 +94,9 @@ async function main(): Promise<void> {
   // Initialize database (runs migrations)
   getDb();
 
+  // Load cached local MCP providers before starting servers
+  loadCachedLocalMcpProviders();
+
   // Start servers
   const adminServer = startAdminServer();
   const mcpServer = startMcpServer();
@@ -101,6 +106,7 @@ async function main(): Promise<void> {
   function shutdown() {
     console.log('\nShutting down...');
     stopUpdateChecker();
+    shutdownProcessManager().catch(() => {});
     adminServer.close();
     mcpServer.close();
     closeDb();

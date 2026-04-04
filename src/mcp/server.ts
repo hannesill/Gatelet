@@ -12,6 +12,7 @@ import type { Provider } from '../providers/types.js';
 import { insertAuditEntry } from '../db/audit.js';
 import { config } from '../config.js';
 import { stripUnknownParams, applyFieldPolicy } from './param-filter.js';
+import { applyResponsePolicy } from './response-filter.js';
 import { sanitizeUpstreamError } from './error-sanitizer.js';
 import { GateletError } from '../providers/gatelet-error.js';
 import { isAuthError, refreshConnectionCredentials } from '../providers/token-refresh.js';
@@ -440,7 +441,11 @@ export async function handleToolCall(
       conn.id, policyResult.guards, settings,
     );
 
-    const responseText = JSON.stringify(result, null, 2);
+    const filteredResult = policyResult.responsePolicy
+      ? applyResponsePolicy(result, policyResult.responsePolicy)
+      : result;
+
+    const responseText = JSON.stringify(filteredResult, null, 2);
 
     insertAuditEntry({
       api_key_id: apiKeyId,

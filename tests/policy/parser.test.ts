@@ -544,4 +544,189 @@ operations:
 `;
     expect(() => parsePolicy(yaml)).toThrow('denied_fields[1] must be a string');
   });
+
+  // ── Response policy ────────────────────────────────────────────────
+
+  it('accepts response_policy with denied_fields', () => {
+    const yaml = `
+provider: test
+account: a
+operations:
+  op:
+    allow: true
+    response_policy:
+      denied_fields:
+        - attendees
+        - description
+`;
+    const { policy, warnings } = parsePolicy(yaml);
+    expect(warnings).toHaveLength(0);
+    expect(policy.operations.op.response_policy?.denied_fields).toEqual(['attendees', 'description']);
+  });
+
+  it('accepts response_policy with allowed_fields', () => {
+    const yaml = `
+provider: test
+account: a
+operations:
+  op:
+    allow: true
+    response_policy:
+      allowed_fields:
+        - title
+        - start
+        - end
+`;
+    const { policy, warnings } = parsePolicy(yaml);
+    expect(warnings).toHaveLength(0);
+    expect(policy.operations.op.response_policy?.allowed_fields).toEqual(['title', 'start', 'end']);
+  });
+
+  it('accepts response_policy with valid redact_patterns', () => {
+    const yaml = `
+provider: test
+account: a
+operations:
+  op:
+    allow: true
+    response_policy:
+      redact_patterns:
+        - pattern: "\\\\b\\\\d{3}-\\\\d{3}-\\\\d{4}\\\\b"
+          replace: "[PHONE]"
+`;
+    const { policy, warnings } = parsePolicy(yaml);
+    expect(warnings).toHaveLength(0);
+    expect(policy.operations.op.response_policy?.redact_patterns).toHaveLength(1);
+  });
+
+  it('throws when response_policy has both allowed_fields and denied_fields', () => {
+    const yaml = `
+provider: test
+account: a
+operations:
+  op:
+    allow: true
+    response_policy:
+      allowed_fields:
+        - title
+      denied_fields:
+        - attendees
+`;
+    expect(() => parsePolicy(yaml)).toThrow('response_policy cannot have both allowed_fields and denied_fields');
+  });
+
+  it('throws when response_policy.allowed_fields contains non-string', () => {
+    const yaml = `
+provider: test
+account: a
+operations:
+  op:
+    allow: true
+    response_policy:
+      allowed_fields:
+        - title
+        - 123
+`;
+    expect(() => parsePolicy(yaml)).toThrow('response_policy.allowed_fields[1] must be a string');
+  });
+
+  it('throws when response_policy.denied_fields contains non-string', () => {
+    const yaml = `
+provider: test
+account: a
+operations:
+  op:
+    allow: true
+    response_policy:
+      denied_fields:
+        - attendees
+        - 456
+`;
+    expect(() => parsePolicy(yaml)).toThrow('response_policy.denied_fields[1] must be a string');
+  });
+
+  it('throws on response_policy with invalid regex', () => {
+    const yaml = `
+provider: test
+account: a
+operations:
+  op:
+    allow: true
+    response_policy:
+      redact_patterns:
+        - pattern: "[invalid("
+          replace: "X"
+`;
+    expect(() => parsePolicy(yaml)).toThrow('invalid regex');
+  });
+
+  it('throws on response_policy with unsafe regex (ReDoS)', () => {
+    const yaml = `
+provider: test
+account: a
+operations:
+  op:
+    allow: true
+    response_policy:
+      redact_patterns:
+        - pattern: "(a+)+"
+          replace: "X"
+`;
+    expect(() => parsePolicy(yaml)).toThrow('unsafe regex');
+  });
+
+  it('throws when response_policy is not an object', () => {
+    const yaml = `
+provider: test
+account: a
+operations:
+  op:
+    allow: true
+    response_policy: "not an object"
+`;
+    expect(() => parsePolicy(yaml)).toThrow('response_policy must be an object');
+  });
+
+  it('throws when response_policy.redact_patterns entry missing pattern', () => {
+    const yaml = `
+provider: test
+account: a
+operations:
+  op:
+    allow: true
+    response_policy:
+      redact_patterns:
+        - replace: "X"
+`;
+    expect(() => parsePolicy(yaml)).toThrow('must have a "pattern" string');
+  });
+
+  it('throws when response_policy.redact_patterns entry missing replace', () => {
+    const yaml = `
+provider: test
+account: a
+operations:
+  op:
+    allow: true
+    response_policy:
+      redact_patterns:
+        - pattern: "test"
+`;
+    expect(() => parsePolicy(yaml)).toThrow('must have a "replace" string');
+  });
+
+  it('does not warn on response_policy key', () => {
+    const yaml = `
+provider: test
+account: a
+operations:
+  op:
+    allow: true
+    response_policy:
+      denied_fields:
+        - secret
+`;
+    const { warnings } = parsePolicy(yaml);
+    expect(warnings).toHaveLength(0);
+  });
 });

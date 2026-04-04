@@ -4,7 +4,8 @@ import { OAuthButton } from '../components/OAuthButton';
 import { OAuthInfo } from '../components/OAuthSettings';
 import { SystemHealth } from '../components/SystemHealth';
 import { UpdateBanner } from '../components/UpdateBanner';
-import { Sparkles, Plus, Info, X, AlertTriangle } from 'lucide-react';
+import { LocalMcpForm } from '../components/LocalMcpForm';
+import { Sparkles, Plus, Info, X, AlertTriangle, Terminal } from 'lucide-react';
 import { GmailLogo, GoogleCalendarLogo, OutlookCalendarLogo } from '../components/ProviderLogos';
 import type { Status } from '../types';
 
@@ -139,6 +140,16 @@ export function Connections({ status, onRefresh }: Props) {
                 {status.oauthProviders.map(p => (
                   <OAuthButton key={p.id} provider={p} />
                 ))}
+              </div>
+
+              <div className="mt-6 border-t border-zinc-200 pt-6 dark:border-white/5">
+                <div className="flex items-center gap-3 mb-4">
+                  <Terminal className="h-4 w-4 text-violet-500" />
+                  <h4 className="text-xs font-bold uppercase tracking-[0.15em] text-zinc-500 dark:text-zinc-500">
+                    Local MCP Servers
+                  </h4>
+                </div>
+                <LocalMcpForm onCreated={onRefresh} />
               </div>
             </div>
           )}

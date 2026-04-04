@@ -6,8 +6,12 @@ import { OutlookMailProvider } from './outlook-mail/provider.js';
 
 const providers = new Map<string, Provider>();
 
-function registerProvider(provider: Provider): void {
+export function registerProvider(provider: Provider): void {
   providers.set(provider.id, provider);
+}
+
+export function unregisterProvider(id: string): void {
+  providers.delete(id);
 }
 
 registerProvider(new GoogleCalendarProvider());

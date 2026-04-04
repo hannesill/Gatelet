@@ -17,7 +17,9 @@ import {
   Pause,
   Play,
   Save,
-  Loader2
+  Loader2,
+  Terminal,
+  RotateCw,
 } from 'lucide-react';
 import { GmailLogo, GoogleCalendarLogo, MicrosoftLogo } from './ProviderLogos';
 import { TestConnectionButton } from './TestConnectionButton';
@@ -154,7 +156,8 @@ export function ConnectionCard({ connection, onDisconnect }: Props) {
   const [toggling, setToggling] = useState(false);
   const { toast } = useToast();
 
-  const Icon = PROVIDER_ICONS[connection.provider_id] ?? Link2;
+  const isLocalMcp = connection.connectionType === 'local_mcp' || connection.provider_id.startsWith('local_mcp_');
+  const Icon = isLocalMcp ? Terminal : (PROVIDER_ICONS[connection.provider_id] ?? Link2);
   const theme = PROVIDER_COLORS[connection.provider_id] ?? {
     bg: 'bg-zinc-50 dark:bg-zinc-500/10',
     text: 'text-zinc-700 dark:text-zinc-300',
@@ -221,7 +224,14 @@ export function ConnectionCard({ connection, onDisconnect }: Props) {
                     Paused
                   </div>
                 )}
-                <TokenStatus status={connection.tokenStatus} expiresAt={connection.tokenExpiresAt} needsReauth={connection.needsReauth} />
+                {isLocalMcp ? (
+                  <div className="flex items-center gap-1.5 rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-violet-700 dark:bg-violet-500/10 dark:text-violet-400">
+                    <Terminal className="h-3 w-3" />
+                    Local Server
+                  </div>
+                ) : (
+                  <TokenStatus status={connection.tokenStatus} expiresAt={connection.tokenExpiresAt} needsReauth={connection.needsReauth} />
+                )}
               </div>
             </div>
 
@@ -269,7 +279,25 @@ export function ConnectionCard({ connection, onDisconnect }: Props) {
           </div>
 
           <div className="flex items-center gap-1.5">
-            {(connection.needsReauth || connection.tokenStatus === 'expired') && (
+            {isLocalMcp && (
+              <button
+                onClick={async () => {
+                  try {
+                    const result = await api.rediscoverTools(connection.id);
+                    toast(`Discovered ${result.toolCount} tool${result.toolCount === 1 ? '' : 's'}`);
+                    onDisconnect(); // triggers refresh
+                  } catch (e: any) {
+                    toast(e.message, 'error');
+                  }
+                }}
+                className="flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium text-violet-600 transition-all duration-200 hover:bg-violet-50 dark:text-violet-400 dark:hover:bg-violet-500/10"
+              >
+                <RotateCw className="h-4 w-4" />
+                <span className="hidden sm:inline">Rediscover</span>
+              </button>
+            )}
+
+            {!isLocalMcp && (connection.needsReauth || connection.tokenStatus === 'expired') && (
               <button
                 onClick={handleReauthorize}
                 className={cn(

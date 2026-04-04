@@ -5,7 +5,7 @@ import { isSafeRegex } from './constraints.js';
 const VALID_CONSTRAINT_RULES = ['must_equal', 'must_be_one_of', 'must_not_be_empty', 'must_match'] as const;
 const VALID_MUTATION_ACTIONS = ['set', 'delete', 'cap'] as const;
 const KNOWN_TOP_LEVEL_KEYS = ['provider', 'account', 'operations'];
-const KNOWN_OPERATION_KEYS = ['allow', 'constraints', 'mutations', 'guards', 'allowed_fields', 'denied_fields'];
+const KNOWN_OPERATION_KEYS = ['allow', 'constraints', 'mutations', 'guards', 'allowed_fields', 'denied_fields', 'response_policy'];
 
 export function parsePolicy(yamlString: string): ParseResult {
   const parsed = YAML.parse(yamlString);
@@ -133,6 +133,83 @@ export function parsePolicy(yamlString: string): ParseResult {
       throw new Error(
         `Invalid policy: operation "${opName}" cannot have both allowed_fields and denied_fields`,
       );
+    }
+
+    // Validate response_policy
+    if (opObj.response_policy !== undefined) {
+      if (!opObj.response_policy || typeof opObj.response_policy !== 'object' || Array.isArray(opObj.response_policy)) {
+        throw new Error(`Invalid policy: operation "${opName}" response_policy must be an object`);
+      }
+
+      const rp = opObj.response_policy as Record<string, unknown>;
+
+      if (rp.allowed_fields !== undefined) {
+        if (!Array.isArray(rp.allowed_fields)) {
+          throw new Error(`Invalid policy: operation "${opName}" response_policy.allowed_fields must be an array`);
+        }
+        for (let i = 0; i < rp.allowed_fields.length; i++) {
+          if (typeof rp.allowed_fields[i] !== 'string') {
+            throw new Error(
+              `Invalid policy: operation "${opName}" response_policy.allowed_fields[${i}] must be a string`,
+            );
+          }
+        }
+      }
+
+      if (rp.denied_fields !== undefined) {
+        if (!Array.isArray(rp.denied_fields)) {
+          throw new Error(`Invalid policy: operation "${opName}" response_policy.denied_fields must be an array`);
+        }
+        for (let i = 0; i < rp.denied_fields.length; i++) {
+          if (typeof rp.denied_fields[i] !== 'string') {
+            throw new Error(
+              `Invalid policy: operation "${opName}" response_policy.denied_fields[${i}] must be a string`,
+            );
+          }
+        }
+      }
+
+      if (rp.allowed_fields !== undefined && rp.denied_fields !== undefined) {
+        throw new Error(
+          `Invalid policy: operation "${opName}" response_policy cannot have both allowed_fields and denied_fields`,
+        );
+      }
+
+      if (rp.redact_patterns !== undefined) {
+        if (!Array.isArray(rp.redact_patterns)) {
+          throw new Error(`Invalid policy: operation "${opName}" response_policy.redact_patterns must be an array`);
+        }
+        for (let i = 0; i < rp.redact_patterns.length; i++) {
+          const rule = rp.redact_patterns[i] as Record<string, unknown> | null;
+          if (!rule || typeof rule !== 'object') {
+            throw new Error(
+              `Invalid policy: operation "${opName}" response_policy.redact_patterns[${i}] must be an object`,
+            );
+          }
+          if (typeof rule.pattern !== 'string') {
+            throw new Error(
+              `Invalid policy: operation "${opName}" response_policy.redact_patterns[${i}] must have a "pattern" string`,
+            );
+          }
+          if (typeof rule.replace !== 'string') {
+            throw new Error(
+              `Invalid policy: operation "${opName}" response_policy.redact_patterns[${i}] must have a "replace" string`,
+            );
+          }
+          try {
+            new RegExp(rule.pattern);
+          } catch {
+            throw new Error(
+              `Invalid policy: operation "${opName}" response_policy.redact_patterns[${i}] has invalid regex: ${JSON.stringify(rule.pattern)}`,
+            );
+          }
+          if (!isSafeRegex(rule.pattern)) {
+            throw new Error(
+              `Invalid policy: operation "${opName}" response_policy.redact_patterns[${i}] has unsafe regex (potential ReDoS): ${JSON.stringify(rule.pattern)}`,
+            );
+          }
+        }
+      }
     }
   }
 

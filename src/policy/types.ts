@@ -11,6 +11,7 @@ export interface OperationPolicy {
   guards?: Record<string, unknown>;
   allowed_fields?: string[];
   denied_fields?: string[];
+  response_policy?: ResponsePolicy;
 }
 
 export interface Constraint {
@@ -25,6 +26,17 @@ export interface Mutation {
   value?: unknown;
 }
 
+export interface RedactPattern {
+  pattern: string;
+  replace: string;
+}
+
+export interface ResponsePolicy {
+  allowed_fields?: string[];
+  denied_fields?: string[];
+  redact_patterns?: RedactPattern[];
+}
+
 export interface ParseResult {
   policy: PolicyConfig;
   warnings: string[];
@@ -37,4 +49,5 @@ export type PolicyResult =
       mutatedParams: Record<string, unknown>;
       guards?: Record<string, unknown>;
       fieldPolicy?: { allowed_fields?: string[]; denied_fields?: string[] };
+      responsePolicy?: ResponsePolicy;
     };

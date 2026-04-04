@@ -87,6 +87,13 @@ operations:
   field_policy_op:
     allow: true
     allowed_fields: [name, email]
+  response_filtered_op:
+    allow: true
+    response_policy:
+      denied_fields: [secret, internal_id]
+      redact_patterns:
+        - pattern: "\\\\b\\\\d{3}[-.]?\\\\d{3}[-.]?\\\\d{4}\\\\b"
+          replace: "[REDACTED PHONE]"
 `;
 
 function makeRegisteredTool(overrides?: Partial<RegisteredTool>): RegisteredTool {
@@ -408,5 +415,43 @@ describe('handleToolCall', () => {
 
     expect(result.content[0].text).toContain('mock result');
     expect(result.isError).toBeUndefined();
+  });
+
+  it('applies response_policy.denied_fields to provider response', async () => {
+    const provider = makeProvider({
+      execute: vi.fn(async () => ({
+        title: 'Meeting',
+        secret: 'sensitive',
+        internal_id: 'id_123',
+        location: 'Room 42',
+      })),
+    });
+    mockedGetConn.mockReturnValue(makeConnection());
+    mockedGetProvider.mockReturnValue(provider);
+
+    const registered = makeRegisteredTool({ policyOperation: 'response_filtered_op' });
+    const result = await handleToolCall('test_tool', { query: 'hello' }, registered);
+
+    const parsed = JSON.parse(result.content[0].text as string);
+    expect(parsed).toEqual({ title: 'Meeting', location: 'Room 42' });
+    expect(parsed).not.toHaveProperty('secret');
+    expect(parsed).not.toHaveProperty('internal_id');
+  });
+
+  it('applies response_policy.redact_patterns to provider response', async () => {
+    const provider = makeProvider({
+      execute: vi.fn(async () => ({
+        title: 'Contact Info',
+        note: 'Call me at 555-123-4567',
+      })),
+    });
+    mockedGetConn.mockReturnValue(makeConnection());
+    mockedGetProvider.mockReturnValue(provider);
+
+    const registered = makeRegisteredTool({ policyOperation: 'response_filtered_op' });
+    const result = await handleToolCall('test_tool', { query: 'hello' }, registered);
+
+    const parsed = JSON.parse(result.content[0].text as string);
+    expect(parsed.note).toBe('Call me at [REDACTED PHONE]');
   });
 });

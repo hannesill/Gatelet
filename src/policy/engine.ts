@@ -48,5 +48,6 @@ export function evaluate(
           denied_fields: opPolicy.denied_fields,
         }
       : undefined,
+    responsePolicy: opPolicy.response_policy,
   };
 }

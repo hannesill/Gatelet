@@ -296,4 +296,37 @@ describe('policy engine', () => {
       expect(result.fieldPolicy).toBeUndefined();
     }
   });
+
+  it('passes responsePolicy through in allow result when configured', () => {
+    const policy: PolicyConfig = {
+      provider: 'test',
+      account: 'test',
+      operations: {
+        op: {
+          allow: true,
+          response_policy: {
+            denied_fields: ['secret', 'internal_id'],
+            redact_patterns: [{ pattern: '\\d{3}-\\d{3}-\\d{4}', replace: '[PHONE]' }],
+          },
+        },
+      },
+    };
+
+    const result = evaluate(policy, 'op', { foo: 'bar' });
+    expect(result.action).toBe('allow');
+    if (result.action === 'allow') {
+      expect(result.responsePolicy).toEqual({
+        denied_fields: ['secret', 'internal_id'],
+        redact_patterns: [{ pattern: '\\d{3}-\\d{3}-\\d{4}', replace: '[PHONE]' }],
+      });
+    }
+  });
+
+  it('returns undefined responsePolicy when none configured', () => {
+    const result = evaluate(basePolicy, 'list_calendars', {});
+    expect(result.action).toBe('allow');
+    if (result.action === 'allow') {
+      expect(result.responsePolicy).toBeUndefined();
+    }
+  });
 });

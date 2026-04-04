@@ -3,6 +3,7 @@ export interface ConnectionWithMeta {
   provider_id: string;
   account_name: string;
   displayName: string;
+  connectionType?: 'oauth' | 'local_mcp';
   enabledTools: number;
   totalTools: number;
   tokenStatus: 'valid' | 'expired' | 'unknown';

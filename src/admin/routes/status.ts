@@ -13,6 +13,7 @@ interface ConnectionWithMeta {
   provider_id: string;
   account_name: string;
   displayName: string;
+  connectionType: 'oauth' | 'local_mcp';
   enabledTools: number;
   totalTools: number;
   tokenStatus: 'valid' | 'expired' | 'unknown';
@@ -54,13 +55,15 @@ app.get('/status', (c) => {
       // Invalid policy — 0 enabled tools
     }
 
-    const tokenInfo = getTokenInfo(conn.id);
+    const isLocalMcp = conn.provider_id.startsWith('local_mcp_');
+    const tokenInfo = isLocalMcp ? { status: 'unknown' as const } : getTokenInfo(conn.id);
 
     return {
       id: conn.id,
       provider_id: conn.provider_id,
       account_name: conn.account_name,
       displayName: provider?.displayName ?? conn.provider_id,
+      connectionType: isLocalMcp ? 'local_mcp' as const : 'oauth' as const,
       enabledTools,
       totalTools,
       tokenStatus: tokenInfo.status,

@@ -13,12 +13,14 @@ import {
   toggleConnectionEnabled,
   setConnectionNeedsReauth,
 } from '../../db/connections.js';
-import { getProvider } from '../../providers/registry.js';
+import { getProvider, registerProvider, unregisterProvider } from '../../providers/registry.js';
 import { getOAuthClientId, getOAuthClientSecret, getSetting } from '../../db/settings.js';
 import { isAuthError, refreshConnectionCredentials } from '../../providers/token-refresh.js';
 import { config } from '../../config.js';
 import { refreshToolRegistry } from '../../mcp/server.js';
 import crypto from 'node:crypto';
+import { LocalMcpProvider, sanitizePrefix } from '../../providers/local-mcp/provider.js';
+import { getProcessManager } from '../../providers/local-mcp/lifecycle.js';
 
 /** Maps provider ID to the safe read-only tool name and params used for testing. */
 const TEST_OPERATIONS: Record<string, { tool: string; params: Record<string, unknown> }> = {
@@ -138,12 +140,21 @@ app.post('/connections', async (c) => {
   return c.json(conn, 201);
 });
 
-app.delete('/connections/:id', (c) => {
+app.delete('/connections/:id', async (c) => {
   const id = c.req.param('id');
-  const deleted = deleteConnection(id);
-  if (!deleted) {
+  const conn = getConnection(id);
+  if (!conn) {
     return c.json({ error: 'Connection not found' }, 404);
   }
+
+  // Clean up local MCP provider resources
+  if (conn.provider_id.startsWith('local_mcp_')) {
+    const pm = getProcessManager();
+    await pm.shutdown(id);
+    unregisterProvider(conn.provider_id);
+  }
+
+  deleteConnection(id);
   refreshToolRegistry();
   return c.json({ deleted: true });
 });
@@ -399,6 +410,126 @@ app.get('/connections/oauth/callback', async (c) => {
   return c.redirect(`${base}/?oauth=success&provider=${providerId}`);
 });
 
+// ── Local MCP connections ─────────────────────────────────────────────
+
+app.post('/connections/local-mcp', async (c) => {
+  const body = await c.req.json();
+  const { name, command, args, env } = body;
+
+  if (!name || typeof name !== 'string') {
+    return c.json({ error: 'Missing required field: name' }, 400);
+  }
+  if (!command || typeof command !== 'string') {
+    return c.json({ error: 'Missing required field: command' }, 400);
+  }
+
+  const toolPrefix = sanitizePrefix(name);
+  if (!toolPrefix) {
+    return c.json({ error: 'Name must contain at least one alphanumeric character' }, 400);
+  }
+
+  const providerId = `local_mcp_${toolPrefix}`;
+
+  // Check for duplicate
+  const existing = getProvider(providerId);
+  if (existing) {
+    return c.json({ error: `A local MCP connection with prefix "${toolPrefix}" already exists` }, 409);
+  }
+
+  const serverParams = {
+    command,
+    args: Array.isArray(args) ? args : undefined,
+    env: env && typeof env === 'object' ? env : undefined,
+  };
+
+  const pm = getProcessManager();
+  const provider = new LocalMcpProvider({
+    connectionId: '', // will be set after createConnection
+    name,
+    toolPrefix,
+    serverParams,
+    processManager: pm,
+  });
+
+  // Discover tools from the upstream server
+  let discovered;
+  try {
+    const result = await provider.discoverTools();
+    discovered = result.discovered;
+  } catch (err: unknown) {
+    await pm.shutdown('');
+    const msg = err instanceof Error ? err.message : String(err);
+    return c.json({ error: `Failed to discover tools: ${msg}` }, 502);
+  }
+
+  // Create the DB connection
+  const conn = createConnection({
+    provider_id: providerId,
+    account_name: name,
+    credentials: serverParams,
+    policy_yaml: provider.defaultPolicyYaml,
+  });
+
+  // Update settings with discovered tools
+  updateConnectionSettings(conn.id, {
+    discoveredTools: discovered,
+    toolPrefix,
+  });
+
+  // Shut down the discovery process and update connectionId so future calls use the real ID
+  await pm.shutdown('');
+  (provider as any).connectionId = conn.id;
+
+  // Register the provider
+  registerProvider(provider);
+  refreshToolRegistry();
+
+  return c.json({
+    connection: conn,
+    tools: discovered.map(t => t.name),
+    toolCount: discovered.length,
+  }, 201);
+});
+
+app.post('/connections/:id/rediscover', async (c) => {
+  const id = c.req.param('id');
+  const conn = getConnection(id);
+  if (!conn) {
+    return c.json({ error: 'Connection not found' }, 404);
+  }
+
+  if (!conn.provider_id.startsWith('local_mcp_')) {
+    return c.json({ error: 'Not a local MCP connection' }, 400);
+  }
+
+  const provider = getProvider(conn.provider_id) as LocalMcpProvider | undefined;
+  if (!provider || !provider.discoverTools) {
+    return c.json({ error: 'Provider not found or does not support discovery' }, 400);
+  }
+
+  try {
+    const result = await provider.discoverTools();
+
+    // Preserve existing policy decisions for tools that still exist
+    const settings = getConnectionSettings(id);
+    updateConnectionSettings(id, {
+      ...settings,
+      discoveredTools: result.discovered,
+    });
+
+    // Update the default policy but don't overwrite the user's custom policy
+    refreshToolRegistry();
+
+    return c.json({
+      tools: result.discovered.map((t: any) => t.name),
+      toolCount: result.discovered.length,
+    });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return c.json({ error: `Failed to discover tools: ${msg}` }, 502);
+  }
+});
+
 app.post('/connections/:id/test', async (c) => {
   const id = c.req.param('id');
   const conn = getConnectionWithCredentials(id);
@@ -409,6 +540,17 @@ app.post('/connections/:id/test', async (c) => {
   const provider = getProvider(conn.provider_id);
   if (!provider) {
     return c.json({ ok: false, error: `Unknown provider: ${conn.provider_id}` });
+  }
+
+  // For local MCP providers, test by listing tools (no tool call needed)
+  if (conn.provider_id.startsWith('local_mcp_') && provider.discoverTools) {
+    try {
+      const result = await provider.discoverTools();
+      return c.json({ ok: true, preview: `Server responding — ${result.tools.length} tool${result.tools.length === 1 ? '' : 's'} available` });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      return c.json({ ok: false, error: stripSensitivePatterns(msg) });
+    }
   }
 
   const testOp = TEST_OPERATIONS[conn.provider_id];
