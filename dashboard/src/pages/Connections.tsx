@@ -83,6 +83,46 @@ export function Connections({ status, onRefresh }: Props) {
 
       {status.connections.length === 0 && <WelcomeBanner />}
 
+      {/* Local MCP Servers */}
+      <div className="animate-fade rounded-3xl glass p-8">
+        <div className="flex items-center gap-3 mb-4">
+          <Terminal className="h-5 w-5 text-violet-500" />
+          <h3 className="text-sm font-bold uppercase tracking-[0.2em] text-zinc-500 dark:text-zinc-500">
+            Local MCP Servers
+          </h3>
+        </div>
+
+        {isMacOS() && availablePresets.some(p => p.platform === 'macos') && (
+          <p className="mb-4 text-sm text-violet-600 dark:text-violet-400">
+            On a Mac? Connect your Apple apps instantly — no API keys needed.
+          </p>
+        )}
+
+        {localConnections.length > 0 && (
+          <div className="grid grid-cols-1 gap-6 mb-6">
+            {localConnections.map((conn, i) => (
+              <div
+                key={conn.id}
+                className="animate-in"
+                style={{ animationDelay: `${i * 50}ms` }}
+              >
+                <ConnectionCard connection={conn} onDisconnect={onRefresh} />
+              </div>
+            ))}
+          </div>
+        )}
+
+        {availablePresets.length > 0 && (
+          <div className="space-y-3 mb-4">
+            {availablePresets.map(p => (
+              <PresetCard key={p.id} preset={p} onConnected={onRefresh} />
+            ))}
+          </div>
+        )}
+
+        <LocalMcpForm onCreated={onRefresh} />
+      </div>
+
       {/* Cloud Services */}
       <div className="animate-fade rounded-3xl glass p-8">
         <div className="flex items-center justify-between mb-6">
@@ -134,46 +174,6 @@ export function Connections({ status, onRefresh }: Props) {
         {cloudConnections.length === 0 && status.oauthProviders.length === 0 && (
           <p className="text-sm text-zinc-400 dark:text-zinc-500">No cloud service providers available.</p>
         )}
-      </div>
-
-      {/* Local MCP Servers */}
-      <div className="animate-fade rounded-3xl glass p-8">
-        <div className="flex items-center gap-3 mb-4">
-          <Terminal className="h-5 w-5 text-violet-500" />
-          <h3 className="text-sm font-bold uppercase tracking-[0.2em] text-zinc-500 dark:text-zinc-500">
-            Local MCP Servers
-          </h3>
-        </div>
-
-        {isMacOS() && availablePresets.some(p => p.platform === 'macos') && (
-          <p className="mb-4 text-sm text-violet-600 dark:text-violet-400">
-            On a Mac? Connect Apple Mail and Calendar instantly — no API keys needed.
-          </p>
-        )}
-
-        {localConnections.length > 0 && (
-          <div className="grid grid-cols-1 gap-6 mb-6">
-            {localConnections.map((conn, i) => (
-              <div
-                key={conn.id}
-                className="animate-in"
-                style={{ animationDelay: `${i * 50}ms` }}
-              >
-                <ConnectionCard connection={conn} onDisconnect={onRefresh} />
-              </div>
-            ))}
-          </div>
-        )}
-
-        {availablePresets.length > 0 && (
-          <div className="space-y-3 mb-4">
-            {availablePresets.map(p => (
-              <PresetCard key={p.id} preset={p} onConnected={onRefresh} />
-            ))}
-          </div>
-        )}
-
-        <LocalMcpForm onCreated={onRefresh} />
       </div>
     </div>
   );

@@ -8,7 +8,7 @@ export interface McpPreset {
   args: string;
   platform: 'macos' | 'all';
   envVars?: { key: string; label: string; placeholder: string }[];
-  /** Tool name substrings to allow. If absent, all discovered tools are allowed. */
+  /** Tool name substrings to allow. If absent, the backend's deny-all default policy applies. */
   policyScope?: string[];
 }
 
@@ -20,6 +20,7 @@ export const MCP_PRESETS: McpPreset[] = [
     command: 'uvx',
     args: '--from git+https://github.com/patrickfreyer/apple-mail-mcp.git mcp-apple-mail',
     platform: 'macos',
+    policyScope: ['list', 'get', 'search'],
   },
   {
     id: 'apple-calendar',
@@ -28,6 +29,7 @@ export const MCP_PRESETS: McpPreset[] = [
     command: 'npx',
     args: '-y @griches/apple-calendar-mcp',
     platform: 'macos',
+    policyScope: ['list', 'get', 'search'],
   },
   {
     id: 'apple-notes',
@@ -36,6 +38,7 @@ export const MCP_PRESETS: McpPreset[] = [
     command: 'npx',
     args: '-y @griches/apple-notes-mcp',
     platform: 'macos',
+    policyScope: ['list', 'get', 'search'],
   },
   {
     id: 'apple-reminders',
@@ -44,6 +47,7 @@ export const MCP_PRESETS: McpPreset[] = [
     command: 'npx',
     args: '-y @griches/apple-reminders-mcp',
     platform: 'macos',
+    policyScope: ['list', 'get', 'search'],
   },
   {
     id: 'notion',
@@ -55,6 +59,7 @@ export const MCP_PRESETS: McpPreset[] = [
     envVars: [
       { key: 'NOTION_TOKEN', label: 'Notion API Token', placeholder: 'ntn_...' },
     ],
+    policyScope: ['search', 'list', 'get', 'read'],
   },
 ];
 

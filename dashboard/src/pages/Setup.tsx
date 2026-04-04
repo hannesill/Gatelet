@@ -54,7 +54,7 @@ function MacOSCallout() {
         <div className="min-w-0 flex-1">
           <h4 className="text-sm font-bold text-violet-900 dark:text-violet-200">You're on macOS</h4>
           <p className="mt-1 text-xs text-violet-700/80 dark:text-violet-400/80">
-            Connect Apple Mail and Calendar with one click. No API credentials needed.
+            Connect your Apple apps with one click. No API credentials needed.
           </p>
         </div>
       </div>
@@ -128,15 +128,21 @@ function TryItCard({ connections }: { connections: ConnectionWithMeta[] }) {
   const [copied, setCopied] = useState(false);
 
   const providerIds = new Set(connections.map(c => c.provider_id));
-  const hasCalendar = providerIds.has('google_calendar') || providerIds.has('outlook_calendar');
-  const hasGmail = providerIds.has('google_gmail');
+  const hasCalendar = providerIds.has('google_calendar') || providerIds.has('outlook_calendar') || providerIds.has('local_mcp_apple_calendar');
+  const hasMail = providerIds.has('google_gmail') || providerIds.has('local_mcp_apple_mail');
+  const hasNotes = providerIds.has('local_mcp_apple_notes');
+  const hasReminders = providerIds.has('local_mcp_apple_reminders');
 
   // Calendar prompt is shorter / quicker feedback loop, so prioritize it
   let prompt: string;
   if (hasCalendar) {
     prompt = "What's on my calendar for today?";
-  } else if (hasGmail) {
+  } else if (hasMail) {
     prompt = 'Check my inbox and summarize the 3 most recent unread emails.';
+  } else if (hasNotes) {
+    prompt = 'Search my notes for meeting highlights';
+  } else if (hasReminders) {
+    prompt = 'What reminders do I have due today?';
   } else {
     return null;
   }
