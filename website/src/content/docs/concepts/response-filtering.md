@@ -78,6 +78,8 @@ response_policy:
 
 Patterns use JavaScript regex syntax with case-insensitive and global flags (`gi`). All regex patterns are validated at policy parse time — invalid patterns or patterns vulnerable to ReDoS are rejected.
 
+The parser also validates the `response_policy` block itself: only `allowed_fields`, `denied_fields`, and `redact_patterns` are recognized keys. Unknown keys (e.g. typos like `redact_pattern`) produce a parse warning.
+
 ## Combining field filtering and redaction
 
 You can use both in the same `response_policy`. Field filtering runs first, then redaction applies to the remaining fields:

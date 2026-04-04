@@ -19,13 +19,13 @@ The dashboard includes presets for popular MCP servers. On macOS, Apple service 
 
 | Preset | Command | Platform | What it does |
 |---|---|---|---|
-| **Apple Mail** | `uvx mcp-apple-mail --read-only` | macOS | Read emails, search inbox, manage drafts |
-| **Apple Calendar** | `npx apple-mcp@latest` | macOS | View and manage calendar events via AppleScript |
-| **Apple Notes** | `npx apple-mcp@latest` | macOS | Search, read, and create notes via AppleScript |
-| **Apple Reminders** | `npx apple-mcp@latest` | macOS | Manage reminders and lists via AppleScript |
-| **Notion** | `npx @notionhq/notion-mcp-server` | All | Search, read, and update Notion pages and databases |
+| **Apple Mail** | `uvx --from git+https://…/apple-mail-mcp.git mcp-apple-mail` | macOS | Read emails, search inbox, manage drafts |
+| **Apple Calendar** | `npx -y @griches/apple-calendar-mcp` | macOS | View and manage calendar events via AppleScript |
+| **Apple Notes** | `npx -y @griches/apple-notes-mcp` | macOS | Search, read, and create notes via AppleScript |
+| **Apple Reminders** | `npx -y @griches/apple-reminders-mcp` | macOS | Manage reminders and lists via AppleScript |
+| **Notion** | `npx -y @notionhq/notion-mcp-server` | All | Search, read, and update Notion pages and databases |
 
-Presets that share a command (like Apple Calendar/Notes/Reminders using `apple-mcp`) automatically scope their default policy to only allow the relevant tools — calendar presets enable calendar tools, notes presets enable note tools, etc.
+Each preset scopes its default policy to only allow read-like tools (list, get, search) — write operations stay denied until you explicitly enable them.
 
 Notion requires an API token, which the dashboard prompts you for during setup.
 

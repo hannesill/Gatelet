@@ -114,7 +114,15 @@ Most unsandboxed agents (Claude Code, Cursor, any agent with Bash access) have D
 - Every tool call is audit-logged identically to cloud provider calls
 - The agent still communicates with Gatelet over HTTP — it never has direct access to the local server process
 
-The key difference from cloud providers is that the local MCP server itself runs with local system access. Choose servers you trust, and use policy constraints to limit what they can do.
+### Cloud vs. local: what Gatelet can protect
+
+For **cloud providers** (Gmail, Google Calendar), Gatelet holds the OAuth tokens in its encrypted database. The agent never sees the credentials, so it *cannot* bypass Gatelet — there is no alternative path to the API.
+
+For **local MCP servers**, the situation is different. These servers typically use system APIs that any process on the machine can access. For example, the Apple MCP servers use AppleScript — and an unsandboxed agent with shell access can run `osascript` directly, bypassing Gatelet entirely. No credentials are needed; the system APIs are open to any local process.
+
+Gatelet's policy enforcement is still valuable for local servers — it controls what the agent sees through the MCP channel, applies constraints, filters responses, and audit-logs every call. But it cannot prevent an agent from reaching the same system APIs through a different path.
+
+**Mitigation:** Run the agent in a sandboxed environment without access to the underlying system APIs. Docker containers, restricted shell environments, or sandboxed agent runtimes prevent the agent from invoking commands like `osascript` directly. Agents that only have access to MCP tools (no shell) are fully protected by Gatelet regardless of whether the upstream server is local or cloud.
 
 ## HTTP transport only
 
