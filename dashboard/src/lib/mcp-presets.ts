@@ -93,7 +93,7 @@ export function generateScopedPolicy(
   ];
   for (const tool of tools) {
     const allowed = allowPrefixes.some(prefix => tool.toLowerCase().includes(prefix));
-    lines.push(`  ${tool}:`);
+    lines.push(`  "${tool}":`);
     lines.push(`    allow: ${allowed}`);
   }
   return lines.join('\n') + '\n';

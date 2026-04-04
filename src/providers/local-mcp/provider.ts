@@ -28,6 +28,10 @@ export class LocalMcpProvider implements Provider {
   private processManager: ProcessManager;
   private connectionId: string;
 
+  setConnectionId(id: string): void {
+    this.connectionId = id;
+  }
+
   constructor(opts: {
     connectionId: string;
     name: string;
@@ -139,7 +143,7 @@ export class LocalMcpProvider implements Provider {
       'operations:',
     ];
     for (const dt of discovered) {
-      lines.push(`  ${dt.policyOperation}:`);
+      lines.push(`  "${dt.policyOperation}":`);
       lines.push('    allow: false');
     }
     return lines.join('\n') + '\n';

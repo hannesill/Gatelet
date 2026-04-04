@@ -18,11 +18,11 @@ describe('applyResponsePolicy', () => {
     expect(result).toEqual(data);
   });
 
-  it('denied_fields does not recurse into nested objects', () => {
+  it('denied_fields recurses into nested objects', () => {
     const data = { outer: { attendees: ['a@b.com'], title: 'Inner' }, title: 'Outer' };
     const result = applyResponsePolicy(data, { denied_fields: ['attendees'] });
-    // Only top-level 'attendees' is removed; nested 'attendees' stays
-    expect(result).toEqual({ outer: { attendees: ['a@b.com'], title: 'Inner' }, title: 'Outer' });
+    // 'attendees' is removed at all levels
+    expect(result).toEqual({ outer: { title: 'Inner' }, title: 'Outer' });
   });
 
   // ── Field filtering: allowed_fields ────────────────────────────────

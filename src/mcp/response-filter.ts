@@ -30,7 +30,7 @@ function filterFields(value: unknown, policy: ResponsePolicy): unknown {
       const result: Record<string, unknown> = {};
       for (const key of Object.keys(obj)) {
         if (allowed.has(key)) {
-          result[key] = obj[key];
+          result[key] = filterFields(obj[key], policy);
         }
       }
       return result;
@@ -41,7 +41,7 @@ function filterFields(value: unknown, policy: ResponsePolicy): unknown {
       const result: Record<string, unknown> = {};
       for (const key of Object.keys(obj)) {
         if (!denied.has(key)) {
-          result[key] = obj[key];
+          result[key] = filterFields(obj[key], policy);
         }
       }
       return result;

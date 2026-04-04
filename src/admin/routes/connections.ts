@@ -439,48 +439,49 @@ app.post('/connections/local-mcp', async (c) => {
   const serverParams = {
     command,
     args: Array.isArray(args) ? args : undefined,
-    env: env && typeof env === 'object' ? env : undefined,
+    env: env && typeof env === 'object' && !Array.isArray(env)
+      ? Object.fromEntries(Object.entries(env as Record<string, unknown>).filter(([, v]) => typeof v === 'string'))
+      : undefined,
   };
 
   const pm = getProcessManager();
+  const tempId = crypto.randomUUID();
   const provider = new LocalMcpProvider({
-    connectionId: '', // will be set after createConnection
+    connectionId: tempId,
     name,
     toolPrefix,
     serverParams,
     processManager: pm,
   });
 
-  // Discover tools from the upstream server
-  let discovered;
+  // Discover tools and create DB connection; always clean up the temporary process
+  let discovered: Awaited<ReturnType<typeof provider.discoverTools>>['discovered'];
+  let conn: ReturnType<typeof createConnection>;
   try {
     const result = await provider.discoverTools();
     discovered = result.discovered;
+
+    conn = createConnection({
+      provider_id: providerId,
+      account_name: name,
+      credentials: serverParams,
+      policy_yaml: provider.defaultPolicyYaml,
+    });
+
+    updateConnectionSettings(conn.id, {
+      discoveredTools: discovered,
+      toolPrefix,
+    });
   } catch (err: unknown) {
-    await pm.shutdown('');
     const msg = err instanceof Error ? err.message : String(err);
-    return c.json({ error: `Failed to discover tools: ${msg}` }, 502);
+    return c.json({ error: `Failed to connect: ${msg}` }, 502);
+  } finally {
+    await pm.shutdown(tempId);
   }
 
-  // Create the DB connection
-  const conn = createConnection({
-    provider_id: providerId,
-    account_name: name,
-    credentials: serverParams,
-    policy_yaml: provider.defaultPolicyYaml,
-  });
+  // Point provider at the real connection ID for future calls
+  provider.setConnectionId(conn.id);
 
-  // Update settings with discovered tools
-  updateConnectionSettings(conn.id, {
-    discoveredTools: discovered,
-    toolPrefix,
-  });
-
-  // Shut down the discovery process and update connectionId so future calls use the real ID
-  await pm.shutdown('');
-  (provider as any).connectionId = conn.id;
-
-  // Register the provider
   registerProvider(provider);
   refreshToolRegistry();
 

@@ -92,9 +92,9 @@ describe('LocalMcpProvider', () => {
 
     provider.loadCachedTools(discoveredTools);
 
-    expect(provider.defaultPolicyYaml).toContain('calendar_list:');
+    expect(provider.defaultPolicyYaml).toContain('"calendar_list":');
     expect(provider.defaultPolicyYaml).toContain('allow: false');
-    expect(provider.defaultPolicyYaml).toContain('notes_search:');
+    expect(provider.defaultPolicyYaml).toContain('"notes_search":');
   });
 
   it('inputSchema has correct zod types from JSON Schema', () => {

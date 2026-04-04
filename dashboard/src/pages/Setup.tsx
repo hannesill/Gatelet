@@ -203,7 +203,7 @@ export function Setup({ oauthProviders, connections, runtime, onComplete, onRefr
         newIds.add(id);
       }
     }
-    if (newIds.size > 0) setNewConnectionIds(newIds);
+    setNewConnectionIds(newIds);
     knownConnectionIdsRef.current = currentIds;
   }, [connections]);
 

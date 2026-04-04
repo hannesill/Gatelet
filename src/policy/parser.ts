@@ -143,6 +143,13 @@ export function parsePolicy(yamlString: string): ParseResult {
 
       const rp = opObj.response_policy as Record<string, unknown>;
 
+      const KNOWN_RESPONSE_POLICY_KEYS = ['allowed_fields', 'denied_fields', 'redact_patterns'];
+      for (const rpKey of Object.keys(rp)) {
+        if (!KNOWN_RESPONSE_POLICY_KEYS.includes(rpKey)) {
+          warnings.push(`Unknown key in operation "${opName}" response_policy: "${rpKey}"`);
+        }
+      }
+
       if (rp.allowed_fields !== undefined) {
         if (!Array.isArray(rp.allowed_fields)) {
           throw new Error(`Invalid policy: operation "${opName}" response_policy.allowed_fields must be an array`);

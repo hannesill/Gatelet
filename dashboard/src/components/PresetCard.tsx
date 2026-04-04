@@ -46,7 +46,7 @@ export function PresetCard({ preset, onConnected, disabled }: Props) {
 
     setConnecting(true);
     try {
-      const parsedArgs = preset.args.trim().split(/\s+/);
+      const parsedArgs = preset.args.trim() ? preset.args.trim().split(/\s+/) : undefined;
       const env = preset.envVars?.length
         ? Object.fromEntries(preset.envVars.map(v => [v.key, envValues[v.key].trim()]))
         : undefined;
