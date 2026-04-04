@@ -40,6 +40,8 @@ The provider identifier. Must match the connection's provider type:
 - `google_calendar`
 - `outlook_calendar`
 - `google_gmail`
+- `outlook_mail`
+- `local_mcp_*` (for [local MCP servers](/providers/local-mcp/))
 
 ### `account`
 
@@ -57,6 +59,7 @@ A map of operation names to their policies. Each operation can have:
 | `guards` | `object` | Post-execution filters (used by content filter pipeline) |
 | `allowed_fields` | `array` | Whitelist of accepted input fields |
 | `denied_fields` | `array` | Blacklist of stripped input fields |
+| `response_policy` | `object` | Filter and redact data in the tool's response |
 
 ## Deny by default
 
@@ -114,3 +117,4 @@ Changes take effect immediately — the tool registry is rebuilt on save.
 - [Mutations](/concepts/mutations/) — modify fields before upstream call
 - [Field Policies](/concepts/field-policies/) — whitelist/blacklist input fields
 - [Content Filters](/concepts/content-filters/) — filter email content
+- [Response Filtering](/concepts/response-filtering/) — filter and redact tool responses

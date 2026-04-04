@@ -85,11 +85,13 @@ export default defineConfig({
             { label: 'Mutations', slug: 'concepts/mutations' },
             { label: 'Field Policies', slug: 'concepts/field-policies' },
             { label: 'Content Filters & Guards', slug: 'concepts/content-filters' },
+            { label: 'Response Filtering', slug: 'concepts/response-filtering' },
           ],
         },
         {
           label: 'Providers',
           items: [
+            { label: 'Local MCP Servers', slug: 'providers/local-mcp' },
             { label: 'Google Calendar', slug: 'providers/google-calendar' },
             { label: 'Outlook Calendar', slug: 'providers/outlook-calendar' },
             { label: 'Gmail', slug: 'providers/gmail' },

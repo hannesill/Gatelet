@@ -17,7 +17,7 @@ The policy engine, credential management, and audit logging. This is the core of
 
 ### Upstream Tier
 
-Google and Microsoft APIs. Gatelet holds the OAuth credentials and makes API calls on behalf of the agent.
+Cloud APIs (Google, Microsoft) and local MCP servers. For cloud providers, Gatelet holds OAuth credentials and makes API calls on behalf of the agent. For [local MCP servers](/providers/local-mcp/), Gatelet spawns the server process and communicates over stdio.
 
 ## Request pipeline
 
@@ -30,10 +30,11 @@ When the agent calls a tool:
 4. Evaluate      ─▸  Check constraints → apply mutations
 5. Strip params  ─▸  Remove fields not in tool's input schema
 6. Field policy  ─▸  Apply allowed_fields / denied_fields
-7. Execute       ─▸  Call provider (upstream API)
+7. Execute       ─▸  Call provider (cloud API or local MCP server)
 8. Filter        ─▸  Apply content filters (email providers)
-9. Audit         ─▸  Log API key, original params, mutated params, result, timing
-10. Respond      ─▸  Return sanitized result to agent
+9. Response      ─▸  Apply response_policy (field filtering, redaction)
+10. Audit        ─▸  Log API key, original params, mutated params, result, timing
+11. Respond      ─▸  Return filtered result to agent
 ```
 
 If any step fails (auth, constraints, provider error), the pipeline short-circuits and returns a safe error message. Upstream errors are classified and sanitized — no internal details are leaked.
@@ -66,6 +67,7 @@ src/
     google/             Shared Google OAuth helpers
     microsoft/          Shared Microsoft Graph helpers
     email/              Shared email types, content filters, HTML stripping
+    local-mcp/          Local MCP server proxy (stdio transport, process management)
   config.ts    Environment variable config
   index.ts     Entry point
   cli.ts       CLI entry point (gatelet, gatelet doctor)

@@ -59,7 +59,7 @@ import { ThemeToggle } from '../components/ThemeToggle';
       <!-- Description -->
       <p class="animate-in stagger-3 mx-auto mt-4 max-w-xl text-base leading-relaxed text-zinc-500 dark:text-zinc-400">
         A self-hosted MCP proxy that gives you full control over how your
-        agents can access your mails and calendars (and soon other online accounts).
+        agents can access your mails, calendars, and local MCP servers.
       </p>
 
       <!-- OS-aware install command -->
@@ -200,7 +200,7 @@ import { ThemeToggle } from '../components/ThemeToggle';
             </svg>
           </div>
           <h3 class="mb-1 text-base font-bold text-zinc-900 dark:text-white">Your Services</h3>
-          <p class="text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">Gmail, Outlook Mail, Google Calendar, Outlook Calendar</p>
+          <p class="text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">Gmail, Google Calendar, Outlook, Apple&nbsp;Mail, Notion, and&nbsp;more</p>
         </div>
       </div>
 
@@ -229,6 +229,15 @@ import { ThemeToggle } from '../components/ThemeToggle';
             </span>
             <code class="text-sm text-zinc-800 dark:text-zinc-200">calendar.createEvent</code>
             <span class="ml-auto hidden text-xs text-zinc-400 sm:block">calendarId <code class="rounded bg-zinc-100 px-1.5 py-0.5 text-zinc-600 dark:bg-white/5 dark:text-zinc-300">must_equal "primary"</code></span>
+          </div>
+          <!-- Response filtered -->
+          <div class="flex items-center gap-4 px-6 py-3.5">
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-violet-50 px-2.5 py-1 text-[11px] font-bold text-violet-700 dark:bg-violet-500/10 dark:text-violet-400">
+              <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+              Filtered
+            </span>
+            <code class="text-sm text-zinc-800 dark:text-zinc-200">calendar.listEvents</code>
+            <span class="ml-auto hidden text-xs text-zinc-400 sm:block">Attendee emails redacted from response</span>
           </div>
           <!-- Hidden 1 -->
           <div class="flex items-center gap-4 px-6 py-3.5">
@@ -272,7 +281,7 @@ import { ThemeToggle } from '../components/ThemeToggle';
           <h3 class="mb-2 text-lg font-bold text-zinc-900 dark:text-white">Defense in Depth</h3>
           <p class="text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
             Delete operations aren't just blocked &mdash;
-            the code to execute them doesn't exist. Send and reply are disabled by default policy and hidden from the agent.
+            the code to execute them doesn't exist. Responses are filtered and redacted before reaching the agent.
           </p>
         </div>
 

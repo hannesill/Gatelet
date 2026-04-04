@@ -38,6 +38,7 @@ Dangerous operations are protected by multiple independent mechanisms:
 | **Mutations** | Fields can be silently stripped or overridden before upstream calls |
 | **Field policies** | Only whitelisted fields are forwarded |
 | **Content filters** | Email content is filtered for sensitive data before reaching the agent |
+| **Response filtering** | Tool responses can have fields stripped and text patterns redacted before reaching the agent |
 
 ## Encryption
 
@@ -103,6 +104,17 @@ Most unsandboxed agents (Claude Code, Cursor, any agent with Bash access) have D
 - 20 session cap with LRU eviction; idle sessions expire after 48 hours
 - Rate limiting: 10 failed attempts per minute per IP
 - Last-used timestamp tracking
+
+## Local MCP servers
+
+[Local MCP servers](/providers/local-mcp/) communicate with Gatelet over stdio — the server process runs on the same machine. While this means the local server shares the host environment, Gatelet still enforces all policy layers:
+
+- Tools are registered through the same deny-by-default policy engine
+- Constraints, mutations, field policies, and response filtering all apply
+- Every tool call is audit-logged identically to cloud provider calls
+- The agent still communicates with Gatelet over HTTP — it never has direct access to the local server process
+
+The key difference from cloud providers is that the local MCP server itself runs with local system access. Choose servers you trust, and use policy constraints to limit what they can do.
 
 ## HTTP transport only
 

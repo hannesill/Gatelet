@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Fine-grained account access for your agents.</strong><br/>
-  A self-hosted MCP proxy that gives you full control over how your agents can access your mails and calendars (and soon other online accounts).
+  A self-hosted MCP proxy that gives you full control over how your agents can access your mails, calendars, and local MCP servers.
 </p>
 
 <p align="center">
@@ -24,7 +24,7 @@
 
 ---
 
-Gatelet is a self-hosted MCP permission proxy that sits between your AI agent and your personal services. It holds OAuth credentials in encrypted storage and enforces fine-grained YAML policies — including payload mutation.
+Gatelet is a self-hosted MCP permission proxy that sits between your AI agent and your services — cloud accounts and local MCP servers alike. It enforces fine-grained YAML policies including payload mutation and response filtering.
 
 Your agent connects via a policy-enforced MCP endpoint and can only perform operations the policy allows. Operations not listed are denied. Denied tools are invisible — the agent never knows they exist.
 
@@ -34,10 +34,10 @@ Your agent connects via a policy-enforced MCP endpoint and can only perform oper
   <img src="assets/gatelet-architecture.png" alt="Gatelet System Architecture" width="700" />
 </p>
 
-1. Connect your accounts (Google, Microsoft) via the admin dashboard on `:4001`
+1. Connect your services — cloud accounts (Google, Microsoft) via OAuth, or local MCP servers with one click — in the admin dashboard on `:4001`
 2. Write YAML policies that define what the agent can do
 3. Agent connects to `:4000/mcp` with an API key — sees only allowed tools
-4. Each tool call is validated against constraints, mutations are applied, then forwarded upstream
+4. Each tool call is validated against constraints, mutations are applied, responses are filtered, then returned
 5. Every call is audit-logged with parameters, result, and timing
 
 ## Quick Start
@@ -86,6 +86,8 @@ Your data is preserved across updates in both modes.
 
 ## Supported Providers
 
+### Cloud Services
+
 | Provider | Tools | Built-in OAuth |
 |---|---|---|
 | Google Calendar | list calendars, list/get/create/update events | Yes |
@@ -93,7 +95,21 @@ Your data is preserved across updates in both modes.
 | Gmail | search, read, create draft, list drafts, send, reply, label, archive, move, list labels | Yes |
 | Outlook Mail | search, read, create draft, list drafts, send, reply, categorize, archive, move, flag, list folders | Yes |
 
-No delete operations are implemented for any provider. Absence of code is the strongest guarantee.
+No delete operations are implemented for any cloud provider. Absence of code is the strongest guarantee.
+
+### Local MCP Servers
+
+Connect any stdio-based MCP server through Gatelet. The dashboard includes one-click presets for popular servers:
+
+| Server | Platform | Command |
+|---|---|---|
+| Apple Mail | macOS | `uvx mcp-apple-mail` |
+| Apple Calendar | macOS | `npx apple-mcp@latest` |
+| Apple Notes | macOS | `npx apple-mcp@latest` |
+| Apple Reminders | macOS | `npx apple-mcp@latest` |
+| Notion | All | `npx @notionhq/notion-mcp-server` |
+
+You can also connect any custom MCP server by providing a command and arguments. All policy features (constraints, mutations, field policies, response filtering) work with local servers.
 
 ## Supported Agents
 
@@ -122,6 +138,11 @@ operations:
 
   list_events:
     allow: true
+    response_policy:
+      denied_fields: [attendees]
+      redact_patterns:
+        - pattern: "\\b\\d{3}-\\d{3}-\\d{4}\\b"
+          replace: "[PHONE]"
 
   create_event:
     allow: true
@@ -161,6 +182,22 @@ Modify fields before sending upstream. The agent never knows. Use these to strip
 | `set` | Set the field to a given value (supports nested paths via dot notation, e.g. `start.timeZone`) |
 | `cap` | Clamp a numeric field to a maximum value — the agent can request fewer, but never more |
 | `delete` | Remove the field entirely |
+
+### Response Filtering
+
+Filter and redact sensitive data in tool responses before they reach the agent:
+
+```yaml
+list_events:
+  allow: true
+  response_policy:
+    denied_fields: [attendees, conferenceData]
+    redact_patterns:
+      - pattern: "\\b\\d{3}-\\d{3}-\\d{4}\\b"
+        replace: "[PHONE]"
+```
+
+`allowed_fields` / `denied_fields` control which top-level fields are included. `redact_patterns` apply regex find-and-replace recursively through all string values. Works with all providers — cloud and local.
 
 ### Field Policies
 
@@ -259,7 +296,7 @@ Patterns use JavaScript regex syntax with case-insensitive and global flags.
 | **Two trust domains** | Agent-facing (`:4000`) and admin-facing (`:4001`) are separate servers on separate ports |
 | **Deny by default** | Operations not listed in a policy are denied |
 | **Hidden denied tools** | Agents never see tools they can't use — they don't know they exist |
-| **Defense in depth** | Dangerous operations (calendar delete) are not implemented as code |
+| **Defense in depth** | Dangerous operations (calendar delete) are not implemented as code. Responses are filtered before reaching the agent |
 | **Encryption at rest** | Master key derived from admin token via HKDF-SHA256; credentials encrypted with XSalsa20-Poly1305 (libsodium) |
 | **HTTP transport only** | Gatelet is never a child process of the agent — no shared memory, no stdio |
 | **Audit everything** | Every tool call logged with original params, mutated params, result, and timing |
@@ -360,6 +397,7 @@ src/
     google/             Shared Google OAuth helpers
     microsoft/          Shared Microsoft Graph helpers
     email/              Shared email types, content filters, HTML stripping
+    local-mcp/          Local MCP server proxy (stdio transport, process management)
   config.ts    Environment variable config
   index.ts     Entry point
   cli.ts       CLI entry point (gatelet, gatelet doctor)
@@ -377,7 +415,6 @@ Some provider ideas I'd love to see:
 
 - More mail and calendar providers
 - Team communication platforms like Slack, Teams, Discord
-- Wikis and note taking tools like Notion
 - Task and project management tools like Todoist, Asana, ...
 - Development tools like Linear
 - ...

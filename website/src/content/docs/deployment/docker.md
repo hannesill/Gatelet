@@ -129,6 +129,16 @@ npm run docker:build
 docker compose up -d
 ```
 
+## Local MCP servers in Docker
+
+[Local MCP servers](/providers/local-mcp/) communicate via stdio — the server process must run inside the Docker container. This means:
+
+- The MCP server command (e.g. `npx`, `uvx`, `python`) must be available inside the container
+- You may need to extend the Dockerfile to install additional runtimes or packages
+- Servers that access local files (like Apple Mail via AppleScript) cannot work inside Docker
+
+For local MCP servers, the [native host install](/deployment/native-host/) is recommended.
+
 ## Health check
 
 The Docker image includes a health check that pings the admin server. Check container health with:
