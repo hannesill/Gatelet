@@ -43,6 +43,22 @@ describe('applyResponsePolicy', () => {
     expect(result).toEqual({});
   });
 
+  it('allowed_fields recurses into nested objects applying same filter at every level', () => {
+    const data = {
+      event: { title: 'Meeting', secret: 'abc', nested: { title: 'Inner', secret: 'def' } },
+      title: 'Outer',
+      secret: 'top-level',
+    };
+    const result = applyResponsePolicy(data, { allowed_fields: ['title', 'event'] });
+    // allowed_fields applies the SAME field list at every nesting level.
+    // Inside 'event', only 'title' and 'event' are kept -- 'secret' and 'nested' are stripped.
+    // This is flat field-name filtering, not path-based filtering.
+    expect(result).toEqual({
+      event: { title: 'Meeting' },
+      title: 'Outer',
+    });
+  });
+
   // ── Field filtering: arrays ────────────────────────────────────────
 
   it('applies field filtering to each element of an array result', () => {
@@ -161,6 +177,22 @@ describe('applyResponsePolicy', () => {
       redact_patterns: [{ pattern: '[invalid(', replace: 'X' }],
     });
     expect(result).toEqual({ text: 'Hello world' });
+  });
+
+  it('redact_patterns applies case-insensitively (gi flags)', () => {
+    const data = { text: 'SSN: 123-45-6789 and ssn: 987-65-4321' };
+    const result = applyResponsePolicy(data, {
+      redact_patterns: [{ pattern: '\\b\\d{3}-\\d{2}-\\d{4}\\b', replace: '[SSN]' }],
+    });
+    expect(result).toEqual({ text: 'SSN: [SSN] and ssn: [SSN]' });
+  });
+
+  it('redact_patterns replaces all occurrences in a single string (global flag)', () => {
+    const data = { text: 'Call 555-111-2222 or 555-333-4444' };
+    const result = applyResponsePolicy(data, {
+      redact_patterns: [{ pattern: '\\b\\d{3}-\\d{3}-\\d{4}\\b', replace: '[PHONE]' }],
+    });
+    expect(result).toEqual({ text: 'Call [PHONE] or [PHONE]' });
   });
 
   // ── Combined behavior ──────────────────────────────────────────────

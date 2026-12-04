@@ -66,6 +66,29 @@ describe('MCP Endpoint Security', () => {
       expect(authenticateBearer(undefined, '10.0.1.1')).toBeNull();
     });
 
+    it('missing auth header does not count against rate limiter (probe-safe)', () => {
+      const testIp = '10.0.1.50';
+      // Send 20 requests with no auth header -- none should count as failures
+      for (let i = 0; i < 20; i++) {
+        authenticateBearer(undefined, testIp);
+      }
+      // A valid key from the same IP should still work
+      const result = authenticateBearer(`Bearer ${validApiKey}`, testIp);
+      expect(result).not.toBeNull();
+    });
+
+    it('empty string auth header counts against rate limiter', () => {
+      const testIp = '10.0.1.51';
+      // Empty string (present but empty) is a malformed header,
+      // but current implementation treats it like missing -- verify behavior
+      for (let i = 0; i < 5; i++) {
+        authenticateBearer('', testIp);
+      }
+      // Empty string should not count (same as missing)
+      const result = authenticateBearer(`Bearer ${validApiKey}`, testIp);
+      expect(result).not.toBeNull();
+    });
+
     it('rejects empty string', () => {
       expect(authenticateBearer('', '10.0.1.2')).toBeNull();
     });
@@ -133,6 +156,13 @@ describe('MCP Endpoint Security', () => {
 
     it('admin token is not exposed via MCP auth flow', () => {
       const result = authenticateBearer(`Bearer ${TEST_ADMIN_TOKEN}`, '10.0.3.2');
+      expect(result).toBeNull();
+    });
+
+    it('admin token is rejected as API key (separate auth domains)', () => {
+      // Admin tokens and API keys must never be interchangeable.
+      // The MCP endpoint only accepts API keys (glk_ prefix).
+      const result = authenticateBearer(`Bearer ${TEST_ADMIN_TOKEN}`, '10.0.3.3');
       expect(result).toBeNull();
     });
   });

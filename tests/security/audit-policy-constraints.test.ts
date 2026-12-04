@@ -152,6 +152,20 @@ describe('isSafeRegex', () => {
     expect(isSafeRegex('.')).toBe(true);
     expect(isSafeRegex('^[^@]+\\+agent@[^@]+$')).toBe(true);
   });
+
+  it('documents known limitation: alternation-based ReDoS not detected', () => {
+    // (a|a)+b causes catastrophic backtracking on inputs like 'aaaaaaaaaaaa'
+    // but isSafeRegex only checks for nested quantifiers on groups,
+    // not alternation-based ambiguity. This is a known limitation.
+    // If this test starts failing, it means isSafeRegex was improved.
+    expect(isSafeRegex('(a|a)+b')).toBe(true); // known false negative
+  });
+
+  it('documents known limitation: non-grouped backtracking not detected', () => {
+    // Patterns like \\b.*\\b.*\\b can cause excessive backtracking
+    // but are not grouped, so isSafeRegex does not flag them.
+    expect(isSafeRegex('\\b.*\\b.*\\b')).toBe(true); // known false negative
+  });
 });
 
 describe('Policy Engine: must_equal type coercion vectors', () => {
@@ -226,7 +240,11 @@ describe('Policy Engine: must_not_be_empty edge cases', () => {
     expect(result.ok).toBe(false);
   });
 
-  it('must_not_be_empty passes for object', () => {
+  it('must_not_be_empty passes for object (even empty — known limitation)', () => {
+    // An empty object {} passes must_not_be_empty because the check only covers
+    // null, undefined, empty/whitespace strings, and empty arrays.
+    // Objects are considered "not empty" regardless of their content.
+    // This is a documented design choice, not a bug.
     const constraint: Constraint = {
       field: 'data',
       rule: 'must_not_be_empty',

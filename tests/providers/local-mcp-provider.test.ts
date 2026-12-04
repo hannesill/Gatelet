@@ -119,6 +119,32 @@ describe('LocalMcpProvider', () => {
     expect(calendarTool.inputSchema.limit.isOptional()).toBe(true);
   });
 
+  it('loadCachedTools gracefully handles unparseable JSON schema', () => {
+    const pm = makeMockProcessManager();
+    const provider = new LocalMcpProvider({
+      connectionId: 'conn_test',
+      name: 'Test',
+      toolPrefix: 'test',
+      serverParams: { command: 'node' },
+      processManager: pm,
+    });
+
+    const badTools: DiscoveredTool[] = [{
+      name: 'bad_schema',
+      description: 'Tool with invalid schema',
+      policyOperation: 'bad_schema',
+      inputSchemaJson: {
+        type: 'object',
+        properties: { weird: { type: 'not_a_real_type' as any } },
+      },
+    }];
+
+    // Should not throw -- falls back to empty inputSchema
+    provider.loadCachedTools(badTools);
+    expect(provider.tools).toHaveLength(1);
+    expect(provider.tools[0].name).toBe('test_bad_schema');
+  });
+
   it('sets provider id and displayName correctly', () => {
     const pm = makeMockProcessManager();
     const provider = new LocalMcpProvider({
@@ -205,6 +231,80 @@ describe('LocalMcpProvider', () => {
     await expect(
       provider.execute('test_calendar_list', { calendarId: 'primary' }, {}),
     ).rejects.toThrow('Something went wrong');
+  });
+
+  it('execute joins multiple text parts with newline', async () => {
+    const mockCallTool = vi.fn().mockResolvedValue({
+      content: [
+        { type: 'text', text: 'Line 1' },
+        { type: 'text', text: 'Line 2' },
+        { type: 'text', text: 'Line 3' },
+      ],
+      isError: false,
+    });
+
+    const pm = makeMockProcessManager();
+    (pm.getClient as any).mockResolvedValue({ callTool: mockCallTool });
+
+    const provider = new LocalMcpProvider({
+      connectionId: 'conn_test',
+      name: 'Test',
+      toolPrefix: 'test',
+      serverParams: { command: 'node' },
+      processManager: pm,
+    });
+
+    provider.loadCachedTools(discoveredTools);
+
+    const result = await provider.execute('test_calendar_list', {}, {});
+    expect(result).toBe('Line 1\nLine 2\nLine 3');
+  });
+
+  it('execute returns raw content array when no text parts exist', async () => {
+    const mockCallTool = vi.fn().mockResolvedValue({
+      content: [{ type: 'image', data: 'base64...' }],
+      isError: false,
+    });
+
+    const pm = makeMockProcessManager();
+    (pm.getClient as any).mockResolvedValue({ callTool: mockCallTool });
+
+    const provider = new LocalMcpProvider({
+      connectionId: 'conn_test',
+      name: 'Test',
+      toolPrefix: 'test',
+      serverParams: { command: 'node' },
+      processManager: pm,
+    });
+
+    provider.loadCachedTools(discoveredTools);
+
+    const result = await provider.execute('test_calendar_list', {}, {});
+    expect(result).toEqual([{ type: 'image', data: 'base64...' }]);
+  });
+
+  it('execute throws GateletError with default message when upstream error has no text', async () => {
+    const mockCallTool = vi.fn().mockResolvedValue({
+      content: [{ type: 'image', data: 'error-image' }],
+      isError: true,
+    });
+
+    const pm = makeMockProcessManager();
+    (pm.getClient as any).mockResolvedValue({ callTool: mockCallTool });
+
+    const provider = new LocalMcpProvider({
+      connectionId: 'conn_test',
+      name: 'Test',
+      toolPrefix: 'test',
+      serverParams: { command: 'node' },
+      processManager: pm,
+    });
+
+    provider.loadCachedTools(discoveredTools);
+
+    await expect(
+      provider.execute('test_calendar_list', {}, {}),
+    ).rejects.toThrow('Upstream MCP server returned an error');
   });
 
   it('execute returns raw text when response is not valid JSON', async () => {
